@@ -1,0 +1,53 @@
+name: PR 7170 Verification
+
+on:
+  push:
+    branches:
+      - test/pr-7170-live-verification
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: before
+            repository: kubescape/kubescape
+            ref: bd82c65c
+          - version: after
+            repository: Aayush206/kubescape
+            ref: a54e75dc
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.ref }}
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Record commit
+        run: git rev-parse HEAD
+
+      - name: Build Kubescape
+        run: |
+          mkdir -p binaries
+          go build -v -p 2 -o binaries/kubescape-${{ matrix.version }} .
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: kubescape-${{ matrix.version }}
+          path: binaries/kubescape-${{ matrix.version }}
+          retention-days: 7
